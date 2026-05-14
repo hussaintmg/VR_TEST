@@ -1,7 +1,16 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
-  /* config options here */
-};
+  transpilePackages: [
+    'three',
+    '@react-three/fiber',
+    '@react-three/drei',
+    '@react-three/xr',
+  ],
 
-export default nextConfig;
+  turbopack: {},
+
+  devIndicators: false,
+}
+
+export default nextConfig
