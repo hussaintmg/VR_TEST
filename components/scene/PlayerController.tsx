@@ -1,83 +1,137 @@
-/* eslint-disable react-hooks/immutability */
-"use client";
+'use client'
 
-import { useRef, useEffect } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
-import { PointerLockControls } from "@react-three/drei";
-import * as THREE from "three";
-import { usePlayerControls } from "@/hooks/usePlayerControls";
-import { useStore } from "@/store/useStore";
+import { useRef, useEffect } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useXR, useXRInputSourceStates } from '@react-three/xr'
+import type { XRControllerState } from '@react-three/xr'
+import * as THREE from 'three'
+import { usePlayerControls } from '@/hooks/usePlayerControls'
+import { useStore } from '@/store/useStore'
 
-const MOVE_SPEED = 4;
-const SPRINT_MULTIPLIER = 1.8;
-const PLAYER_HEIGHT = 1.65;
-const BOB_SPEED = 8;
-const BOB_AMOUNT = 0.025;
+const MOVE_SPEED = 4.5
+const SPRINT_MULTIPLIER = 1.7
+const PLAYER_HEIGHT = 1.65
+const BOB_SPEED = 9
+const BOB_AMOUNT = 0.022
 
-export default function PlayerController() {
-  const { camera } = useThree();
-  const controls = usePlayerControls();
-  const bobTime = useRef(0);
-  const isMoving = useRef(false);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const lockRef = useRef<any>(null);
-  const { controlMode } = useStore();
+interface PlayerControllerProps {
+  pointerLocked: boolean
+}
 
+export default function PlayerController({ pointerLocked }: PlayerControllerProps) {
+  const { camera } = useThree()
+  const controls = usePlayerControls()
+  const { controlMode } = useStore()
+  const bobTime = useRef(0)
+  const euler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'))
+  const initialized = useRef(false)
 
+  // VR state
+  const session = useXR((s) => s.session)
+  const isPresenting = session != null
+  const inputSources = useXRInputSourceStates()
 
   useEffect(() => {
-    camera.position.set(0, PLAYER_HEIGHT, 2.5);
-  }, [camera]);
+    if (!initialized.current) {
+      camera.position.set(0, PLAYER_HEIGHT, 2.5)
+      euler.current.set(0, 0, 0)
+      camera.quaternion.setFromEuler(euler.current)
+      initialized.current = true
+    }
+  }, [camera])
+
+  // Mouse look — desktop only
+  useEffect(() => {
+    if (controlMode !== 'keyboard') return
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (!document.pointerLockElement) return
+      const sensitivity = 0.002
+      euler.current.y -= e.movementX * sensitivity
+      euler.current.x -= e.movementY * sensitivity
+      euler.current.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, euler.current.x))
+      camera.quaternion.setFromEuler(euler.current)
+    }
+
+    window.addEventListener('mousemove', onMouseMove)
+    return () => window.removeEventListener('mousemove', onMouseMove)
+  }, [camera, controlMode])
 
   useFrame((_, delta) => {
-    if (!lockRef.current?.isLocked) return;
+    // ── VR locomotion via left thumbstick ──
+    if (isPresenting && controlMode === 'vr') {
+      const controllers = inputSources.filter(
+        (s): s is XRControllerState => s.type === 'controller'
+      )
+      const leftCtrl = controllers.find((c) => c.inputSource.handedness === 'left')
 
-    const keys = controls.current;
-    const speed =
-      (keys.sprint ? MOVE_SPEED * SPRINT_MULTIPLIER : MOVE_SPEED) * delta;
+      if (leftCtrl) {
+        const thumbstick = leftCtrl.gamepad?.['xr-standard-thumbstick']
+        const xAxis = (thumbstick as any)?.xAxis ?? 0
+        const yAxis = (thumbstick as any)?.yAxis ?? 0
 
-    const dir = new THREE.Vector3();
-    const forward = new THREE.Vector3();
-    const right = new THREE.Vector3();
+        if (Math.abs(xAxis) > 0.12 || Math.abs(yAxis) > 0.12) {
+          const forward = new THREE.Vector3()
+          const right = new THREE.Vector3()
+          camera.getWorldDirection(forward)
+          forward.y = 0
+          forward.normalize()
+          right.crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize()
 
-    camera.getWorldDirection(forward);
-    forward.y = 0;
-    forward.normalize();
+          const speed = MOVE_SPEED * delta
+          camera.position.addScaledVector(forward, -yAxis * speed)
+          camera.position.addScaledVector(right, xAxis * speed)
 
-    right.crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+          // Clamp to room
+          camera.position.x = THREE.MathUtils.clamp(camera.position.x, -6.4, 6.4)
+          camera.position.z = THREE.MathUtils.clamp(camera.position.z, -4.4, 4.4)
+        }
+      }
 
-    if (keys.forward) dir.add(forward);
-    if (keys.backward) dir.sub(forward);
-    if (keys.right) dir.add(right);
-    if (keys.left) dir.sub(right);
+      // Right thumbstick X = snap turn
+      const rightCtrl = controllers.find((c) => c.inputSource.handedness === 'right')
+      if (rightCtrl) {
+        const thumbstick = rightCtrl.gamepad?.['xr-standard-thumbstick']
+        const xAxis = (thumbstick as any)?.xAxis ?? 0
+        if (Math.abs(xAxis) > 0.7) {
+          euler.current.y -= Math.sign(xAxis) * (Math.PI / 6)
+          camera.quaternion.setFromEuler(euler.current)
+        }
+      }
 
-    isMoving.current = dir.lengthSq() > 0;
-
-    if (isMoving.current) {
-      dir.normalize();
-      camera.position.addScaledVector(dir, speed);
+      return
     }
 
-    // Clamp to room bounds
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -6.5, 6.5);
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -4.5, 4.5);
+    // ── Desktop WASD ──
+    if (controlMode !== 'keyboard' || !pointerLocked) return
+
+    const keys = controls.current
+    const speed = (keys.sprint ? MOVE_SPEED * SPRINT_MULTIPLIER : MOVE_SPEED) * delta
+
+    const forward = new THREE.Vector3()
+    const right = new THREE.Vector3()
+    camera.getWorldDirection(forward)
+    forward.y = 0
+    forward.normalize()
+    right.crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize()
+
+    let moved = false
+    if (keys.forward)  { camera.position.addScaledVector(forward, speed);  moved = true }
+    if (keys.backward) { camera.position.addScaledVector(forward, -speed); moved = true }
+    if (keys.right)    { camera.position.addScaledVector(right, speed);    moved = true }
+    if (keys.left)     { camera.position.addScaledVector(right, -speed);   moved = true }
+
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -6.4, 6.4)
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -4.4, 4.4)
 
     // Head bob
-    if (isMoving.current) {
-      bobTime.current += delta * BOB_SPEED;
-      const bobY = Math.sin(bobTime.current) * BOB_AMOUNT;
-      // const bobX = Math.cos(bobTime.current * 0.5) * BOB_AMOUNT * 0.5
-      camera.position.y = PLAYER_HEIGHT + bobY;
+    if (moved) {
+      bobTime.current += delta * BOB_SPEED
+      camera.position.y = PLAYER_HEIGHT + Math.sin(bobTime.current) * BOB_AMOUNT
     } else {
-      camera.position.y = THREE.MathUtils.lerp(
-        camera.position.y,
-        PLAYER_HEIGHT,
-        0.1,
-      );
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, PLAYER_HEIGHT, 0.12)
     }
-  });
+  })
 
-  if (controlMode !== "keyboard") return null;
-
-  return <PointerLockControls ref={lockRef} makeDefault />;
+  return null
 }

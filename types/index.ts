@@ -1,11 +1,9 @@
-import { RapierRigidBody } from "@react-three/rapier";
-import { Object3D } from "three";
-
 export type ControlMode = 'keyboard' | 'vr' | null
 
 export type InteractionState =
   | 'idle'
   | 'hovering'
+  | 'pickingUp'
   | 'holding'
   | 'placing'
   | 'dropping'
@@ -13,12 +11,12 @@ export type InteractionState =
 export interface InteractionPromptData {
   visible: boolean
   action: 'pickup' | 'place' | 'drop' | null
-  label?: string
+  position?: { x: number; y: number }
 }
 
-export interface InteractableObject {
-  id: string;
-  object: Object3D;
-  rigidBody?: RapierRigidBody;
-  type: string;
+export interface PhysicsBodyRef {
+  setLinvel: (vel: { x: number; y: number; z: number }, wake: boolean) => void
+  setAngvel: (vel: { x: number; y: number; z: number }, wake: boolean) => void
+  setTranslation: (pos: { x: number; y: number; z: number }, wake: boolean) => void
+  translation: () => { x: number; y: number; z: number }
 }

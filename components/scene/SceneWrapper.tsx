@@ -1,144 +1,146 @@
-"use client";
-/* eslint-disable @typescript-eslint/no-explicit-any */
+'use client'
 
-import { Canvas } from "@react-three/fiber";
-import { Suspense } from "react";
-import { XR, createXRStore } from "@react-three/xr";
-import { Environment, Stats } from "@react-three/drei";
-import Lighting from "./Lighting";
-import Room from "./Room";
-import Tables from "./Tables";
-import HUD from "./HUD";
-import PlayerController from "./PlayerController";
-import DesktopInteractions from "./DesktopInteractions";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { XR, createXRStore } from '@react-three/xr'
+import { Physics } from '@react-three/rapier'
+import { Environment } from '@react-three/drei'
+import { useStore } from '@/store/useStore'
+import Room from './Room'
+import Tables from './Tables'
+import Cup from './Cup'
+import Lighting from './Lighting'
+import PlayerController from './PlayerController'
+import VRController from './VRController'
+import HUD from './HUD'
 
-// Modular XR Components
-import PhysicsWorld from "./xr/PhysicsWorld";
-import XRPlayer from "./xr/XRPlayer";
-import { CustomHand, CustomController } from "./xr/XRHands";
-import HandTracking from "./xr/HandTracking";
-import VRInteractions from "./xr/VRInteractions";
-import InteractableCup from "./xr/InteractableCup";
-
-// Safely monkey-patch XRFrame.getPose and getJointPose to ignore the broken WebXR API Emulator extension
-if (typeof window !== "undefined") {
-  const patchXR = () => {
-    const XRFrame = (window as any).XRFrame;
-    if (XRFrame && XRFrame.prototype && !XRFrame.prototype.__patchedByNexus) {
-      const originalGetPose = XRFrame.prototype.getPose;
-      if (originalGetPose) {
-        XRFrame.prototype.getPose = function (this: any, ...args: any[]) {
-          try {
-            return originalGetPose.apply(this, args);
-          } catch (e: any) {
-            // Fix for the Emulator extension bug: coordinateSystem._transformBasePoseMatrix is not a function
-            if (e?.message?.includes("_transformBasePoseMatrix") || e?.message?.includes("coordinateSystem")) {
-              return null;
-            }
-            throw e;
-          }
-        };
-      }
-
-      const originalGetJointPose = XRFrame.prototype.getJointPose;
-      if (originalGetJointPose) {
-        XRFrame.prototype.getJointPose = function (this: any, ...args: any[]) {
-          try {
-            return originalGetJointPose.apply(this, args);
-          } catch (e: any) {
-            if (e?.message?.includes("transform")) {
-              return null;
-            }
-            throw e;
-          }
-        };
-      }
-      XRFrame.prototype.__patchedByNexus = true;
-    }
-  };
-  patchXR();
-}
-
-// create XR store for v6 API with full hand tracking support
-const store = createXRStore({
-  controller: CustomController,
-  hand: CustomHand,
-});
+const xrStore = createXRStore()
 
 export default function SceneWrapper() {
-  const router = useRouter();
+  const { controlMode } = useStore()
+  const [pointerLocked, setPointerLocked] = useState(false)
+  const canvasContainerRef = useRef<HTMLDivElement>(null)
+
+  // Track pointer lock state
+  useEffect(() => {
+    const onLock = () => setPointerLocked(true)
+    const onUnlock = () => setPointerLocked(false)
+    document.addEventListener('pointerlockchange', onLock)
+    document.addEventListener('pointerlockchange', onUnlock)
+
+    // Actually differentiate
+    const onChange = () => {
+      setPointerLocked(!!document.pointerLockElement)
+    }
+    document.addEventListener('pointerlockchange', onChange)
+    return () => document.removeEventListener('pointerlockchange', onChange)
+  }, [])
+
+  const handleCanvasClick = () => {
+    if (controlMode === 'keyboard' && !pointerLocked) {
+      canvasContainerRef.current?.requestPointerLock()
+    }
+  }
+
+  const handleEnterVR = async () => {
+    await xrStore.enterVR()
+  }
 
   return (
-    <div style={{ width: "100vw", height: "100vh", background: "#020408", position: "relative" }}>
-      <Canvas
-        shadows
-        camera={{ fov: 75, near: 0.01, far: 100 }}
-        gl={{ antialias: true, toneMapping: 3 }}
-        style={{ width: "100%", height: "100%" }}
+    <div
+      style={{
+        width: '100vw',
+        height: '100vh',
+        background: '#020408',
+        position: 'relative',
+        overflow: 'hidden',
+      }}
+    >
+      {/* Canvas container */}
+      <div
+        ref={canvasContainerRef}
+        style={{ width: '100%', height: '100%' }}
+        onClick={handleCanvasClick}
       >
-        <XR store={store}>
-          <Suspense fallback={null}>
-            <PhysicsWorld>
-              
-              <Lighting />
-              <Room />
-              <Tables />
-              <InteractableCup />
-              
-              <PlayerController />
-              <DesktopInteractions />
-              <XRPlayer />
-              <HandTracking />
-              <VRInteractions />
-            </PhysicsWorld>
-
-            <Environment preset="apartment" background={false} />
-            <fog attach="fog" args={["#080c14", 8, 22]} />
-          </Suspense>
-        </XR>
-        {process.env.NODE_ENV === "development" && <Stats />}
-      </Canvas>
-
-      <HUD />
-
-      {/* Control Buttons */}
-      <div style={{ position: "absolute", top: "50px", left: "20px", display: "flex", gap: "10px", zIndex: 1000 }}>
-        <button
-          onClick={() => router.push("/")}
-          style={{
-            padding: "10px 20px",
-            borderRadius: "8px",
-            border: "1px solid rgba(0, 245, 255, 0.5)",
-            background: "rgba(0, 0, 0, 0.5)",
-            color: "#00f5ff",
-            cursor: "pointer",
-            backdropFilter: "blur(4px)",
-            fontFamily: "Orbitron, sans-serif",
-            fontSize: "12px"
+        <Canvas
+          shadows
+          camera={{ fov: 75, near: 0.01, far: 100 }}
+          gl={{
+            antialias: true,
+            toneMapping: 3,
+            toneMappingExposure: 1.2,
+            outputColorSpace: 'srgb',
           }}
+          style={{ width: '100%', height: '100%' }}
         >
-          BACK
-        </button>
+          <XR store={xrStore}>
+            <Suspense fallback={null}>
+              <Physics gravity={[0, -9.81, 0]}>
+                <Lighting />
+                <Room />
+                <Tables />
+                <Cup />
+                <PlayerController pointerLocked={pointerLocked} />
+                <VRController />
+              </Physics>
+              <Environment preset="apartment" background={false} />
+              <fog attach="fog" args={['#080c14', 8, 22]} />
+            </Suspense>
+          </XR>
+        </Canvas>
+      </div>
 
+      {/* HUD */}
+      <HUD pointerLocked={pointerLocked} />
+
+      {/* VR Enter Button */}
+      {controlMode === 'vr' && (
         <button
-          onClick={() => store.enterVR()}
+          onClick={handleEnterVR}
           style={{
-            padding: "10px 20px",
-            borderRadius: "8px",
-            border: "1px solid rgba(139, 0, 255, 0.5)",
-            background: "rgba(0, 0, 0, 0.5)",
-            color: "#8b00ff",
-            cursor: "pointer",
-            backdropFilter: "blur(4px)",
-            fontFamily: "Orbitron, sans-serif",
-            fontSize: "12px",
-            boxShadow: "0 0 15px rgba(139, 0, 255, 0.3)"
+            position: 'fixed',
+            bottom: 32,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: '0.8rem 2.5rem',
+            background: 'rgba(139, 0, 255, 0.15)',
+            border: '1px solid rgba(139, 0, 255, 0.5)',
+            borderRadius: '3px',
+            color: '#cc88ff',
+            fontFamily: 'Orbitron, monospace',
+            fontSize: '0.8rem',
+            letterSpacing: '0.15em',
+            cursor: 'pointer',
+            backdropFilter: 'blur(12px)',
+            zIndex: 600,
           }}
         >
           ENTER VR
         </button>
-      </div>
+      )}
+
+      {/* Back button */}
+      <button
+        onClick={() => window.history.back()}
+        style={{
+          position: 'fixed',
+          top: 16,
+          left: 20,
+          padding: '0.4rem 1rem',
+          background: 'rgba(0,0,0,0.5)',
+          border: '1px solid rgba(0,245,255,0.15)',
+          borderRadius: '2px',
+          color: 'rgba(0,245,255,0.5)',
+          fontFamily: 'Orbitron, monospace',
+          fontSize: '0.6rem',
+          letterSpacing: '0.15em',
+          cursor: 'pointer',
+          backdropFilter: 'blur(8px)',
+          zIndex: 600,
+        }}
+      >
+        ← BACK
+      </button>
     </div>
-  );
+  )
 }

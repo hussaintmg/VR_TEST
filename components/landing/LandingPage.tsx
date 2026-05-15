@@ -1,43 +1,44 @@
-'use client'
+"use client";
 
-import { useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { useStore } from '@/store/useStore'
-import ParticleField from './ParticleField'
-import type { ControlMode } from '@/types'
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useStore } from "@/store/useStore";
+import ParticleField from "./ParticleField";
+import type { ControlMode } from "@/types";
 
 export default function LandingPage() {
-  const router = useRouter()
-  const { setControlMode } = useStore()
-  const [entered, setEntered] = useState(false)
-  const [hoveredBtn, setHoveredBtn] = useState<string | null>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const router = useRouter();
+  const { setControlMode } = useStore();
+  const [entered, setEntered] = useState(false);
+  const [hoveredBtn, setHoveredBtn] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const handleSelect = async (mode: ControlMode) => {
-    if (!mode) return
-    setEntered(true)
-    setControlMode(mode)
+    if (!mode) return;
+    setEntered(true);
+    setControlMode(mode);
 
     // Brief cinematic delay
-    await new Promise((r) => setTimeout(r, 800))
-    router.push('/scene')
-  }
+    await new Promise((r) => setTimeout(r, 800));
+    router.push("/scene");
+  };
 
   return (
     <div
       ref={containerRef}
       style={{
-        width: '100vw',
-        height: '100vh',
-        background: 'radial-gradient(ellipse at 50% 60%, #030d1a 0%, #020408 70%)',
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
+        width: "100vw",
+        height: "100vh",
+        background:
+          "radial-gradient(ellipse at 50% 60%, #030d1a 0%, #020408 70%)",
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
         opacity: entered ? 0 : 1,
-        transition: 'opacity 0.8s ease',
+        transition: "opacity 0.8s ease",
       }}
     >
       <ParticleField />
@@ -45,14 +46,14 @@ export default function LandingPage() {
       {/* Grid overlay */}
       <div
         style={{
-          position: 'absolute',
+          position: "absolute",
           inset: 0,
           backgroundImage: `
             linear-gradient(rgba(0,245,255,0.03) 1px, transparent 1px),
             linear-gradient(90deg, rgba(0,245,255,0.03) 1px, transparent 1px)
           `,
-          backgroundSize: '60px 60px',
-          pointerEvents: 'none',
+          backgroundSize: "60px 60px",
+          pointerEvents: "none",
           zIndex: 1,
         }}
       />
@@ -60,11 +61,11 @@ export default function LandingPage() {
       {/* Vignette */}
       <div
         style={{
-          position: 'absolute',
+          position: "absolute",
           inset: 0,
           background:
-            'radial-gradient(ellipse at center, transparent 40%, rgba(2,4,8,0.85) 100%)',
-          pointerEvents: 'none',
+            "radial-gradient(ellipse at center, transparent 40%, rgba(2,4,8,0.85) 100%)",
+          pointerEvents: "none",
           zIndex: 1,
         }}
       />
@@ -72,14 +73,15 @@ export default function LandingPage() {
       {/* Top scanline bar */}
       <div
         style={{
-          position: 'absolute',
+          position: "absolute",
           top: 0,
           left: 0,
           right: 0,
-          height: '2px',
-          background: 'linear-gradient(90deg, transparent, #00f5ff, #0080ff, transparent)',
+          height: "2px",
+          background:
+            "linear-gradient(90deg, transparent, #00f5ff, #0080ff, transparent)",
           zIndex: 2,
-          animation: 'scanline 3s ease-in-out infinite',
+          animation: "scanline 3s ease-in-out infinite",
         }}
       />
 
@@ -113,62 +115,63 @@ export default function LandingPage() {
       {/* Main content */}
       <div
         style={{
-          position: 'relative',
+          position: "relative",
           zIndex: 3,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '2rem',
-          textAlign: 'center',
-          padding: '2rem',
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "2rem",
+          textAlign: "center",
+          padding: "2rem",
         }}
       >
         {/* Badge */}
         <div
           style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.3rem 1rem',
-            background: 'rgba(0, 245, 255, 0.07)',
-            border: '1px solid rgba(0, 245, 255, 0.2)',
-            borderRadius: '2px',
-            fontSize: '0.65rem',
-            fontFamily: 'Orbitron, monospace',
-            letterSpacing: '0.25em',
-            color: '#00f5ff',
-            textTransform: 'uppercase',
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            padding: "0.3rem 1rem",
+            background: "rgba(0, 245, 255, 0.07)",
+            border: "1px solid rgba(0, 245, 255, 0.2)",
+            borderRadius: "2px",
+            fontSize: "0.65rem",
+            fontFamily: "Orbitron, monospace",
+            letterSpacing: "0.25em",
+            color: "#00f5ff",
+            textTransform: "uppercase",
           }}
         >
           <span
             style={{
               width: 6,
               height: 6,
-              borderRadius: '50%',
-              background: '#00f5ff',
-              boxShadow: '0 0 8px #00f5ff',
-              animation: 'scanline 1.5s ease-in-out infinite',
+              borderRadius: "50%",
+              background: "#00f5ff",
+              boxShadow: "0 0 8px #00f5ff",
+              animation: "scanline 1.5s ease-in-out infinite",
             }}
           />
           WebXR Training Platform v2.0
         </div>
 
         {/* Title */}
-        <div style={{ position: 'relative' }}>
+        <div style={{ position: "relative" }}>
           <h1
             style={{
-              fontFamily: 'Orbitron, monospace',
-              fontSize: 'clamp(2.5rem, 7vw, 5.5rem)',
+              fontFamily: "Orbitron, monospace",
+              fontSize: "clamp(2.5rem, 7vw, 5.5rem)",
               fontWeight: 900,
-              letterSpacing: '0.08em',
+              letterSpacing: "0.08em",
               lineHeight: 1.1,
-              background: 'linear-gradient(135deg, #ffffff 0%, #00f5ff 40%, #0080ff 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              textShadow: 'none',
-              animation: 'float 4s ease-in-out infinite',
-              position: 'relative',
+              background:
+                "linear-gradient(135deg, #ffffff 0%, #00f5ff 40%, #0080ff 100%)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+              textShadow: "none",
+              animation: "float 4s ease-in-out infinite",
+              position: "relative",
             }}
           >
             NEXUS
@@ -179,17 +182,17 @@ export default function LandingPage() {
           <h1
             aria-hidden
             style={{
-              fontFamily: 'Orbitron, monospace',
-              fontSize: 'clamp(2.5rem, 7vw, 5.5rem)',
+              fontFamily: "Orbitron, monospace",
+              fontSize: "clamp(2.5rem, 7vw, 5.5rem)",
               fontWeight: 900,
-              letterSpacing: '0.08em',
+              letterSpacing: "0.08em",
               lineHeight: 1.1,
-              position: 'absolute',
+              position: "absolute",
               inset: 0,
-              color: '#00f5ff',
+              color: "#00f5ff",
               opacity: 0.4,
-              animation: 'glitch 5s step-end infinite',
-              pointerEvents: 'none',
+              animation: "glitch 5s step-end infinite",
+              pointerEvents: "none",
             }}
           >
             NEXUS
@@ -201,18 +204,18 @@ export default function LandingPage() {
         {/* Subtitle */}
         <p
           style={{
-            fontFamily: 'Rajdhani, sans-serif',
-            fontSize: 'clamp(0.9rem, 2vw, 1.15rem)',
-            color: 'rgba(180, 220, 255, 0.6)',
-            letterSpacing: '0.12em',
+            fontFamily: "Rajdhani, sans-serif",
+            fontSize: "clamp(0.9rem, 2vw, 1.15rem)",
+            color: "rgba(180, 220, 255, 0.6)",
+            letterSpacing: "0.12em",
             fontWeight: 300,
             maxWidth: 480,
             lineHeight: 1.6,
-            textTransform: 'uppercase',
+            textTransform: "uppercase",
           }}
         >
-          Immersive 3D environment — interact with physics-based objects in full virtual reality
-          or desktop first-person mode
+          Immersive 3D environment — interact with physics-based objects in full
+          virtual reality or desktop first-person mode
         </p>
 
         {/* Divider */}
@@ -220,50 +223,41 @@ export default function LandingPage() {
           style={{
             width: 220,
             height: 1,
-            background: 'linear-gradient(90deg, transparent, #00f5ff55, transparent)',
+            background:
+              "linear-gradient(90deg, transparent, #00f5ff55, transparent)",
           }}
         />
 
         {/* Buttons */}
         <div
           style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem',
-            width: '100%',
+            display: "flex",
+            flexDirection: "column",
+            gap: "1rem",
+            width: "100%",
             maxWidth: 380,
           }}
         >
           <NeonButton
-            label="MOUSE & KEYBOARD"
-            icon="⌨"
-            sub="First-Person Desktop Mode"
+            label="ENTER GAME"
+            icon="▶"
+            sub="Choose your control method inside"
             color="#00f5ff"
-            hovered={hoveredBtn === 'kb'}
-            onHover={() => setHoveredBtn('kb')}
+            hovered={hoveredBtn === "enter"}
+            onHover={() => setHoveredBtn("enter")}
             onLeave={() => setHoveredBtn(null)}
-            onClick={() => handleSelect('keyboard')}
-          />
-          <NeonButton
-            label="VIRTUAL REALITY"
-            icon="◎"
-            sub="WebXR Headset Mode"
-            color="#8b00ff"
-            hovered={hoveredBtn === 'vr'}
-            onHover={() => setHoveredBtn('vr')}
-            onLeave={() => setHoveredBtn(null)}
-            onClick={() => handleSelect('vr')}
+            onClick={() => handleSelect("keyboard")} // defaults to keyboard, VR button shown in scene
           />
         </div>
 
         {/* Footer note */}
         <p
           style={{
-            fontSize: '0.7rem',
-            color: 'rgba(120, 160, 200, 0.35)',
-            letterSpacing: '0.15em',
-            fontFamily: 'Rajdhani, sans-serif',
-            textTransform: 'uppercase',
+            fontSize: "0.7rem",
+            color: "rgba(120, 160, 200, 0.35)",
+            letterSpacing: "0.15em",
+            fontFamily: "Rajdhani, sans-serif",
+            textTransform: "uppercase",
           }}
         >
           WebXR requires a compatible VR headset
@@ -280,58 +274,67 @@ export default function LandingPage() {
         <div
           key={i}
           style={{
-            position: 'absolute',
+            position: "absolute",
             ...pos,
             width: 30,
             height: 30,
-            borderTop: i < 2 ? '1px solid rgba(0,245,255,0.3)' : 'none',
-            borderBottom: i >= 2 ? '1px solid rgba(0,245,255,0.3)' : 'none',
-            borderLeft: i % 2 === 0 ? '1px solid rgba(0,245,255,0.3)' : 'none',
-            borderRight: i % 2 === 1 ? '1px solid rgba(0,245,255,0.3)' : 'none',
+            borderTop: i < 2 ? "1px solid rgba(0,245,255,0.3)" : "none",
+            borderBottom: i >= 2 ? "1px solid rgba(0,245,255,0.3)" : "none",
+            borderLeft: i % 2 === 0 ? "1px solid rgba(0,245,255,0.3)" : "none",
+            borderRight: i % 2 === 1 ? "1px solid rgba(0,245,255,0.3)" : "none",
             zIndex: 3,
-            pointerEvents: 'none',
+            pointerEvents: "none",
           }}
         />
       ))}
     </div>
-  )
+  );
 }
 
 // ─── Neon Button ───────────────────────────────────────────────────────────────
 
 interface NeonButtonProps {
-  label: string
-  icon: string
-  sub: string
-  color: string
-  hovered: boolean
-  onHover: () => void
-  onLeave: () => void
-  onClick: () => void
+  label: string;
+  icon: string;
+  sub: string;
+  color: string;
+  hovered: boolean;
+  onHover: () => void;
+  onLeave: () => void;
+  onClick: () => void;
 }
 
-function NeonButton({ label, icon, sub, color, hovered, onHover, onLeave, onClick }: NeonButtonProps) {
+function NeonButton({
+  label,
+  icon,
+  sub,
+  color,
+  hovered,
+  onHover,
+  onLeave,
+  onClick,
+}: NeonButtonProps) {
   return (
     <button
       onMouseEnter={onHover}
       onMouseLeave={onLeave}
       onClick={onClick}
       style={{
-        position: 'relative',
-        width: '100%',
-        padding: '1rem 1.5rem',
+        position: "relative",
+        width: "100%",
+        padding: "1rem 1.5rem",
         background: hovered
-          ? `rgba(${color === '#00f5ff' ? '0,245,255' : '139,0,255'}, 0.12)`
-          : 'rgba(4, 14, 28, 0.7)',
-        border: `1px solid ${hovered ? color : color + '44'}`,
-        borderRadius: '3px',
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '1rem',
-        transition: 'all 0.25s ease',
-        backdropFilter: 'blur(12px)',
-        overflow: 'hidden',
+          ? `rgba(${color === "#00f5ff" ? "0,245,255" : "139,0,255"}, 0.12)`
+          : "rgba(4, 14, 28, 0.7)",
+        border: `1px solid ${hovered ? color : color + "44"}`,
+        borderRadius: "3px",
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        gap: "1rem",
+        transition: "all 0.25s ease",
+        backdropFilter: "blur(12px)",
+        overflow: "hidden",
         boxShadow: hovered
           ? `0 0 24px ${color}44, inset 0 0 24px ${color}11`
           : `0 0 8px ${color}11`,
@@ -341,14 +344,14 @@ function NeonButton({ label, icon, sub, color, hovered, onHover, onLeave, onClic
       {hovered && (
         <div
           style={{
-            position: 'absolute',
+            position: "absolute",
             top: 0,
-            left: '-100%',
-            width: '60%',
-            height: '100%',
+            left: "-100%",
+            width: "60%",
+            height: "100%",
             background: `linear-gradient(90deg, transparent, ${color}22, transparent)`,
-            animation: 'btn-shine 0.6s ease forwards',
-            pointerEvents: 'none',
+            animation: "btn-shine 0.6s ease forwards",
+            pointerEvents: "none",
           }}
         />
       )}
@@ -356,37 +359,37 @@ function NeonButton({ label, icon, sub, color, hovered, onHover, onLeave, onClic
       {/* Icon */}
       <span
         style={{
-          fontSize: '1.8rem',
-          color: hovered ? color : color + '88',
-          filter: hovered ? `drop-shadow(0 0 8px ${color})` : 'none',
-          transition: 'all 0.25s ease',
+          fontSize: "1.8rem",
+          color: hovered ? color : color + "88",
+          filter: hovered ? `drop-shadow(0 0 8px ${color})` : "none",
+          transition: "all 0.25s ease",
           minWidth: 32,
-          textAlign: 'center',
+          textAlign: "center",
         }}
       >
         {icon}
       </span>
 
       {/* Text */}
-      <div style={{ textAlign: 'left', flex: 1 }}>
+      <div style={{ textAlign: "left", flex: 1 }}>
         <div
           style={{
-            fontFamily: 'Orbitron, monospace',
-            fontSize: '0.85rem',
+            fontFamily: "Orbitron, monospace",
+            fontSize: "0.85rem",
             fontWeight: 700,
-            letterSpacing: '0.12em',
-            color: hovered ? '#ffffff' : color + 'cc',
-            transition: 'color 0.25s ease',
+            letterSpacing: "0.12em",
+            color: hovered ? "#ffffff" : color + "cc",
+            transition: "color 0.25s ease",
           }}
         >
           {label}
         </div>
         <div
           style={{
-            fontFamily: 'Rajdhani, sans-serif',
-            fontSize: '0.75rem',
-            color: 'rgba(150, 200, 230, 0.4)',
-            letterSpacing: '0.08em',
+            fontFamily: "Rajdhani, sans-serif",
+            fontSize: "0.75rem",
+            color: "rgba(150, 200, 230, 0.4)",
+            letterSpacing: "0.08em",
             marginTop: 2,
           }}
         >
@@ -397,15 +400,15 @@ function NeonButton({ label, icon, sub, color, hovered, onHover, onLeave, onClic
       {/* Arrow */}
       <div
         style={{
-          color: hovered ? color : color + '44',
-          fontSize: '1.2rem',
-          transform: hovered ? 'translateX(4px)' : 'translateX(0)',
-          transition: 'all 0.25s ease',
-          filter: hovered ? `drop-shadow(0 0 6px ${color})` : 'none',
+          color: hovered ? color : color + "44",
+          fontSize: "1.2rem",
+          transform: hovered ? "translateX(4px)" : "translateX(0)",
+          transition: "all 0.25s ease",
+          filter: hovered ? `drop-shadow(0 0 6px ${color})` : "none",
         }}
       >
         ›
       </div>
     </button>
-  )
+  );
 }

@@ -5,9 +5,8 @@ import { useStore } from '@/store/useStore'
 export default function InteractionPrompt() {
   const { prompt, vrSessionActive } = useStore()
 
-
-
   if (vrSessionActive || !prompt.visible || !prompt.action) return null
+
   const configs = {
     pickup: {
       icon: '🖱',
